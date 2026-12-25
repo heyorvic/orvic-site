@@ -152,6 +152,136 @@
     });
   }
 
+  /* ---------- FAQ: smooth slide-down / slide-up on every browser ---------- */
+  var faqItems = $$('.faq-item');
+  if (faqItems.length && !reduceMotion && typeof Element !== 'undefined' && Element.prototype.animate) {
+    document.documentElement.classList.add('faq-js');
+
+    var faqFinishOpen = function (item, body) {
+      item._faqAnim = null;
+      item.open = true;
+      body.style.overflow = '';
+    };
+    var faqFinishClose = function (item, body) {
+      item._faqAnim = null;
+      item.open = false;
+      body.style.overflow = '';
+    };
+    var faqOpen = function (item) {
+      var body = $('.faq-body', item);
+      if (!body || typeof body.animate !== 'function') { item.open = true; return; }
+      var old = item._faqAnim;
+      var from = old ? body.getBoundingClientRect().height : 0;
+      if (old) {
+        try { old.cancel(); } catch (e) {}
+        item._faqAnim = null;
+      }
+      item.open = true;
+      var to = body.scrollHeight;
+      if (!(to > 0) || from >= to - 0.5) { faqFinishOpen(item, body); return; }
+      body.style.overflow = 'hidden';
+      var anim = body.animate(
+        [
+          { height: from + 'px', opacity: from > 0.5 ? 1 : 0 },
+          { height: to + 'px', opacity: 1 }
+        ],
+        { duration: 340, easing: 'cubic-bezier(.2, .8, .2, 1)' }
+      );
+      item._faqAnim = anim;
+      anim.onfinish = function () {
+        if (item._faqAnim !== anim) return;
+        faqFinishOpen(item, body);
+      };
+      anim.oncancel = function () {
+        if (item._faqAnim === anim) item._faqAnim = null;
+      };
+    };
+    var faqClose = function (item) {
+      var body = $('.faq-body', item);
+      if (!body || typeof body.animate !== 'function' || !item.open) {
+        item.open = false;
+        if (body) body.style.overflow = '';
+        return;
+      }
+      var old = item._faqAnim;
+      var from = body.getBoundingClientRect().height;
+      if (old) {
+        try { old.cancel(); } catch (e) {}
+        item._faqAnim = null;
+      }
+      if (!(from > 0.5)) { faqFinishClose(item, body); return; }
+      body.style.overflow = 'hidden';
+      var anim = body.animate(
+        [
+          { height: from + 'px', opacity: 1 },
+          { height: '0px', opacity: 0 }
+        ],
+        { duration: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }
+      );
+      item._faqAnim = anim;
+      anim.onfinish = function () {
+        if (item._faqAnim !== anim) return;
+        faqFinishClose(item, body);
+        try { anim.cancel(); } catch (e) {}
+      };
+      anim.oncancel = function () {
+        if (item._faqAnim === anim) item._faqAnim = null;
+      };
+    };
+
+    faqItems.forEach(function (item) {
+      var summary = $('summary', item);
+      var body = $('.faq-body', item);
+      if (!summary || !body || typeof body.animate !== 'function') return;
+      item.removeAttribute('name');
+      item._faqOpen = item.hasAttribute('open');
+      summary.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (item._faqOpen) {
+          item._faqOpen = false;
+          faqClose(item);
+          return;
+        }
+        item._faqOpen = true;
+        faqItems.forEach(function (other) {
+          if (other !== item && other._faqOpen) {
+            other._faqOpen = false;
+            faqClose(other);
+          }
+        });
+        faqOpen(item);
+      });
+    });
+  }
+
+  /* ---------- Sections slide up as they scroll into view ---------- */
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var revealSelectors = ['.sec-head', '.leak', '.why-strip', '.svc', '.who-card', '.step', '.process-note', '.plan', '.details', '.promise-col', '.faq-item', '.contact-copy', '.form-wrap'];
+    var revealEls = [];
+    revealSelectors.forEach(function (sel) {
+      $$(sel).forEach(function (el) {
+        if (revealEls.indexOf(el) === -1) revealEls.push(el);
+      });
+    });
+    if (revealEls.length) {
+      var revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+      document.documentElement.classList.add('has-reveal');
+      revealEls.forEach(function (el) {
+        el.classList.add('reveal');
+        var parent = el.parentElement;
+        var pos = parent ? Array.prototype.indexOf.call(parent.children, el) : -1;
+        if (pos > 0) el.style.setProperty('--reveal-delay', ((pos % 4) * 65) + 'ms');
+        revealObserver.observe(el);
+      });
+    }
+  }
+
   /* ---------- Plan buttons: pre-select the plan, go to the form ---------- */
   var needSelect = $('#f-need');
   $$('[data-plan]').forEach(function (btn) {
