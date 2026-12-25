@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Orvic — site behaviour
+   Orvit — site behaviour
    Plain JS. No frameworks, no trackers, no cookies. If a script fails, the
    page still reads fine; the free-check form still works as a mailto form.
    ========================================================================== */
 (function () {
   'use strict';
 
-  var cfg = window.ORVIC_CONFIG || {};
+  var cfg = window.ORVIT_CONFIG || {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +16,7 @@
 
   /* ---------- Contact details from config.js ---------- */
   var email = String(cfg.email || '').trim();
-  var fallbackEmail = 'hey.orvic@gmail.com';
+  var fallbackEmail = 'hey.orvit@gmail.com';
   if (email) {
     $$('[data-email]').forEach(function (el) { el.textContent = email; });
     $$('[data-email-link]').forEach(function (el) { el.setAttribute('href', 'mailto:' + email); });
@@ -267,7 +267,7 @@
 
       var subject = need + ' — ' + (business || name);
       var lines = [
-        'Hi ' + (cfg.brand || 'Orvic') + ' team,',
+        'Hi ' + (cfg.brand || 'Orvit') + ' team,',
         '',
         need === 'Free profile check'
           ? 'I’d like a free profile check for my business.'
@@ -280,7 +280,7 @@
         'Interested in: ' + need
       ];
       if (message) lines.push('', 'A little more detail:', message);
-      lines.push('', '— Sent from the ' + (cfg.brand || 'Orvic') + ' website');
+      lines.push('', '— Sent from the ' + (cfg.brand || 'Orvit') + ' website');
 
       var body = lines.join('\r\n');
       var mailto = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
